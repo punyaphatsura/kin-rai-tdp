@@ -1,4 +1,4 @@
-import type { Category, Tier } from "@/data/restaurants";
+import type { Category, Kind, Tier } from "@/data/restaurants";
 
 export type Lang = 0 | 1; // 0 = Thai, 1 = English
 
@@ -6,6 +6,7 @@ export const T = {
   title: ["กินไรดี?", "What to eat?"],
   sub: ["หมุนวงล้อหาร้านที่ True Digital Park", "Spin for lunch at True Digital Park"],
   spin: ["หมุน!", "Spin"],
+  kind: ["อยากกิน", "Craving"],
   cat: ["ประเภทอาหาร", "Cuisine"],
   budget: ["งบต่อคน", "Budget per person"],
   zone: ["อาคาร", "Building"],
@@ -41,6 +42,11 @@ export const CAT_TH: Record<Category, string> = {
   "Coffee & Cafe": "กาแฟ & คาเฟ่",
   "Desserts & Bakery": "ของหวาน & เบเกอรี่",
   Other: "อื่น ๆ",
+};
+
+export const KIND_NAME: Record<Kind, readonly [string, string]> = {
+  meal: ["มื้อหลัก", "Meal"],
+  sweet: ["ของหวาน & เครื่องดื่ม", "Dessert & drinks"],
 };
 
 export const TIER_NAME: Record<Tier, readonly [string, string]> = {

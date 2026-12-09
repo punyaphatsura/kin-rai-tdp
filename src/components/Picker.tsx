@@ -4,14 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CATEGORIES,
   DATA_UPDATED,
+  KINDS,
   SOURCE_URL,
   TIERS,
+  kindOf,
   restaurants,
   type Category,
+  type Kind,
   type Restaurant,
   type Tier,
 } from "@/data/restaurants";
-import { CAT_TH, T, TIER_NAME, TIER_RANGE, type Lang } from "@/i18n";
+import { CAT_TH, KIND_NAME, T, TIER_NAME, TIER_RANGE, type Lang } from "@/i18n";
 import Wheel, { type WheelHandle } from "@/components/Wheel";
 
 type Zone = Restaurant["zone"];
@@ -45,6 +48,7 @@ export default function Picker() {
   const [lang, setLang] = useState<Lang>(0);
   const [muted, setMuted] = useState(false);
   const [off, setOff] = useState<Set<number>>(new Set());
+  const [kinds, setKinds] = useState<Set<Kind>>(new Set());
   const [cats, setCats] = useState<Set<Category>>(new Set());
   const [tiers, setTiers] = useState<Set<Tier>>(new Set());
   const [zones, setZones] = useState<Set<Zone>>(new Set());
@@ -73,12 +77,13 @@ export default function Picker() {
   }, [lang, muted, off, loaded]);
 
   const fits = useCallback(
-    (r: Restaurant, skip?: "cat" | "tier" | "zone") =>
+    (r: Restaurant, skip?: "kind" | "cat" | "tier" | "zone") =>
       !off.has(r.id) &&
+      (skip === "kind" || !kinds.size || kinds.has(kindOf(r))) &&
       (skip === "cat" || !cats.size || cats.has(r.category)) &&
       (skip === "tier" || !tiers.size || tiers.has(r.tier)) &&
       (skip === "zone" || !zones.size || zones.has(r.zone)),
-    [off, cats, tiers, zones],
+    [off, kinds, cats, tiers, zones],
   );
   const shown = useMemo(() => restaurants.filter((r) => fits(r)), [fits]);
   const nameOf = useCallback((r: Restaurant) => (lang ? r.name : r.nameTh || r.name), [lang]);
@@ -98,7 +103,7 @@ export default function Picker() {
     values: V[],
     sel: Set<V>,
     setSel: (s: Set<V>) => void,
-    key: "cat" | "tier" | "zone",
+    key: "kind" | "cat" | "tier" | "zone",
     field: (r: Restaurant) => V,
     label: (v: V) => React.ReactNode,
   ) => (
@@ -171,6 +176,7 @@ export default function Picker() {
         </section>
 
         <aside className="side">
+          {group(tr("kind"), KINDS, kinds, setKinds, "kind", kindOf, (k) => KIND_NAME[k][lang])}
           {group(tr("budget"), TIERS.filter((t) => restaurants.some((r) => r.tier === t)), tiers, setTiers, "tier", (r) => r.tier, (t) => (
             <>
               <b>{TIER_NAME[t][lang]}</b> <i>{TIER_RANGE[t][lang]}</i>

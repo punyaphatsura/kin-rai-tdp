@@ -11,6 +11,11 @@ export const CATEGORIES: Category[] = [
 export type Tier = 1 | 2 | 3 | 4;
 export const TIERS: Tier[] = [1, 2, 3, 4];
 
+// Meal = a proper meal; sweet = desserts, bakery, snacks and drinks.
+// Defaults from category (see kindOf); `kind` on a shop overrides it.
+export type Kind = "meal" | "sweet";
+export const KINDS: Kind[] = ["meal", "sweet"];
+
 export interface Restaurant {
   id: number; // True Digital Park shop id; saved "already ate" lists key on it, keep it stable
   name: string;
@@ -21,7 +26,11 @@ export interface Restaurant {
   zone: "East" | "West";
   floor: string;
   hours?: string;
+  kind?: Kind;
 }
+
+export const kindOf = (r: Restaurant): Kind =>
+  r.kind ?? (r.category === "Coffee & Cafe" || r.category === "Desserts & Bakery" ? "sweet" : "meal");
 
 export const DATA_UPDATED = "9 Dec 2026";
 export const SOURCE_URL = "https://www.truedigitalpark.com/shop";
@@ -35,7 +44,7 @@ export const restaurants: Restaurant[] = [
   { id: 168, name: "Albatross Coffee Roasters", category: "Coffee & Cafe", tier: 3, zone: "West", floor: "2F", hours: "10:00-21:00" },
   { id: 190, name: "Allday Fresh", nameTh: "ออลล์เดย์เฟรช", cuisine: "Cold-pressed juice", category: "Coffee & Cafe", tier: 1, zone: "West", floor: "1F", hours: "07:00-20:00" },
   { id: 166, name: "At Coco", cuisine: "Coconut drinks/products", category: "Desserts & Bakery", tier: 1, zone: "West", floor: "1F", hours: "10:00-21:00" },
-  { id: 95, name: "Au Bon Pain", cuisine: "Bakery cafe", category: "Desserts & Bakery", tier: 3, zone: "West", floor: "1F", hours: "07:00-18:00" },
+  { id: 95, name: "Au Bon Pain", cuisine: "Bakery cafe", category: "Desserts & Bakery", tier: 3, zone: "West", floor: "1F", hours: "07:00-18:00", kind: "meal" },
   { id: 201, name: "Auntie Anne's", nameTh: "อานตี้ แอนส์", category: "Desserts & Bakery", tier: 1, zone: "East", floor: "1F", hours: "10:00-21:00" },
   { id: 91, name: "BAAN YING ORIGINAL SIAM KITCHEN RESTAURANT", nameTh: "บ้านหญิง", category: "Thai", tier: 3, zone: "West", floor: "1F", hours: "10:00-22:00" },
   { id: 40, name: "Bar B Q Plaza", nameTh: "บาร์บีคิวพลาซ่า", cuisine: "Thai grill/BBQ chain", category: "Other", tier: 3, zone: "East", floor: "2F", hours: "10:00-22:00" },
@@ -56,7 +65,7 @@ export const restaurants: Restaurant[] = [
   { id: 205, name: "CQK MALA Hotpot", category: "Chinese", tier: 3, zone: "East", floor: "2F", hours: "10:30-22:00" },
   { id: 217, name: "CTM", nameTh: "ซีทีเอ็ม", cuisine: "Tea bar", category: "Coffee & Cafe", tier: 1, zone: "East", floor: "2F", hours: "08:00-21:00" },
   { id: 76, name: "Dairy Queen", nameTh: "แดรี่ ควีน", category: "Desserts & Bakery", tier: 1, zone: "East", floor: "1F", hours: "10:00-21:00" },
-  { id: 99, name: "DOU", nameTh: "DOU' 荳 - โต้ว", cuisine: "Soy milk", category: "Chinese", tier: 1, zone: "West", floor: "1F", hours: "10:00-20:00" },
+  { id: 99, name: "DOU", nameTh: "DOU' 荳 - โต้ว", cuisine: "Soy milk", category: "Chinese", tier: 1, zone: "West", floor: "1F", hours: "10:00-20:00", kind: "sweet" },
   { id: 94, name: "Fantuan", nameTh: "ฟ่านถวน", cuisine: "Taiwanese rice balls (Thai-Taiwanese)", category: "Chinese", tier: 1, zone: "West", floor: "1F", hours: "09:00-19:00" },
   { id: 105, name: "FATT CHICKEN RICE", cuisine: "Singapore-style chicken rice", category: "Other", tier: 3, zone: "West", floor: "1F", hours: "10:00-22:00" },
   { id: 200, name: "Fuku Matcha", nameTh: "ฟุกุมัทฉะ", category: "Coffee & Cafe", tier: 3, zone: "East", floor: "B2", hours: "10:00-21:00" },
@@ -99,13 +108,13 @@ export const restaurants: Restaurant[] = [
   { id: 194, name: "ootoya", nameTh: "โอโตยะ", category: "Japanese", tier: 3, zone: "East", floor: "2F", hours: "10:00-21:00" },
   { id: 59, name: "OysterBay", cuisine: "Thai-Japanese izakaya", category: "Japanese", tier: 3, zone: "East", floor: "2F", hours: "10:00-00:00" },
   { id: 60, name: "Panda Mala", category: "Chinese", tier: 3, zone: "East", floor: "2F", hours: "10:30-20:30" },
-  { id: 198, name: "Potato Corner", nameTh: "โปเตโต้ คอร์เนอร์", category: "Other", tier: 1, zone: "East", floor: "1F", hours: "10:00-21:00" },
+  { id: 198, name: "Potato Corner", nameTh: "โปเตโต้ คอร์เนอร์", category: "Other", tier: 1, zone: "East", floor: "1F", hours: "10:00-21:00", kind: "sweet" },
   { id: 219, name: "Ringer Hut", nameTh: "ริงเกอร์ฮัท", cuisine: "Nagasaki champon noodles", category: "Japanese", tier: 2, zone: "East", floor: "2F", hours: "10:00-21:30" },
   { id: 90, name: "S&P", nameTh: "เอส แอนด์ พี", cuisine: "S&P bakery shop", category: "Desserts & Bakery", tier: 1, zone: "East", floor: "1F", hours: "08:00-21:00" },
   { id: 195, name: "Self. Smoothie", nameTh: "เซส สมูทตี้", category: "Coffee & Cafe", tier: 1, zone: "East", floor: "1F", hours: "10:00-21:00" },
   { id: 227, name: "Sizzler Sun & Moon", nameTh: "ซิซซ์เล่อร์ ซัน แอนด์ มูน", cuisine: "Buffet (breakfast/dinner) + salad bar", category: "Western", tier: 4, zone: "East", floor: "2F", hours: "10:00-00:00" },
   { id: 186, name: "Smizzle Burger", nameTh: "สมิซเซิล เบอร์เกอร์", cuisine: "Smash burgers", category: "Western", tier: 3, zone: "East", floor: "1F", hours: "10:00-22:00" },
-  { id: 215, name: "SOL EATERY", cuisine: "Cafe/eatery", category: "Coffee & Cafe", tier: 3, zone: "East", floor: "1F", hours: "07:00-20:00" },
+  { id: 215, name: "SOL EATERY", cuisine: "Cafe/eatery", category: "Coffee & Cafe", tier: 3, zone: "East", floor: "1F", hours: "07:00-20:00", kind: "meal" },
   { id: 63, name: "Starbucks", category: "Coffee & Cafe", tier: 3, zone: "East", floor: "1F", hours: "06:30-22:00" },
   { id: 178, name: "stof.coffee", nameTh: "สต๊อฟ คอฟฟี่", category: "Coffee & Cafe", tier: 3, zone: "East", floor: "1F", hours: "07:00-19:00" },
   { id: 189, name: "SUBWAY", category: "Western", tier: 2, zone: "East", floor: "1F", hours: "10:00-21:00" },
