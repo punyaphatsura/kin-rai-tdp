@@ -64,7 +64,7 @@ summary { cursor: pointer; font: 500 17px var(--font-display), sans-serif; }
 dialog { border: 0; padding: 0; background: none; max-width: min(400px, calc(100vw - 32px)); width: 100%; color: var(--paper-ink); }
 dialog::backdrop { background: rgba(30, 4, 4, .72); }
 .ticket {
-  background: var(--paper); border-radius: 6px; padding: 26px 24px 22px;
+  background: var(--paper); color: var(--paper-ink); border-radius: 6px; padding: 26px 24px 22px;
   mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat,
         radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat;
 }
@@ -110,6 +110,7 @@ dialog::backdrop { background: rgba(30, 4, 4, .72); }
 .check input { width: 20px; height: 20px; accent-color: var(--yolk); flex: none; }
 .disc { display: grid; grid-template-columns: auto 110px auto; gap: 10px; align-items: center; margin-top: 6px; }
 .disc label { font-size: 15px; }
+.seg { justify-self: start; }
 .seg button { padding: 0 14px; }
 .receipt-col { position: sticky; top: 16px; }
 .receipt { -webkit-mask: none; mask: none; color: var(--paper-ink); }
