@@ -7,12 +7,16 @@ export function indexAt(angle: number, n: number): number {
   return Math.floor(a / (TAU / n)) % n;
 }
 
-/** Final rotation that lands wedge `win` under the pointer after at least `turns` full turns past `start`. */
-export function landingAngle(start: number, win: number, n: number, turns: number, jitter: number): number {
+/** Final rotation that lands wedge `win` under the pointer after at least `turns` full turns past `start`,
+ *  turning forward (dir 1) or backward (dir -1). */
+export function landingAngle(start: number, win: number, n: number, turns: number, jitter: number, dir: 1 | -1 = 1): number {
   const seg = TAU / n;
   const base = POINTER - (win + 0.15 + 0.7 * jitter) * seg; // stay off wedge edges
-  return base + TAU * (Math.ceil((start - base) / TAU) + turns);
+  return dir === 1
+    ? base + TAU * (Math.ceil((start - base) / TAU) + turns)
+    : base + TAU * (Math.floor((start - base) / TAU) - turns);
 }
 
-/** Ease-out quart: fast start, long slow finish like a real wheel. */
-export const ease = (p: number) => 1 - (1 - p) ** 4;
+/** Ease-out quint: fast start, long slow creep at the end. It opens at EASE_K times its average speed. */
+export const EASE_K = 5;
+export const ease = (p: number) => 1 - (1 - p) ** EASE_K;

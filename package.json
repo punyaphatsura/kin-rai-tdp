@@ -7,15 +7,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test \"src/**/*.test.mts\""
+    "test": "node --test \"src/**/*.test.mts\"",
+    "db:setup": "$(command -v psql || echo /opt/homebrew/opt/libpq/bin/psql) \"$(grep ^SUPABASE_DB_URL= .env.local | cut -d= -f2-)\" -v ON_ERROR_STOP=1 -f supabase/migrations/20261209000000_bills.sql"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

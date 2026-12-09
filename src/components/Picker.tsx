@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CATEGORIES,
@@ -8,34 +9,22 @@ import {
   SOURCE_URL,
   TIERS,
   kindOf,
+  placesOf,
   restaurants,
+  zonesOf,
   type Category,
   type Kind,
   type Restaurant,
   type Tier,
+  type Zone,
 } from "@/data/restaurants";
 import { CAT_TH, KIND_NAME, T, TIER_NAME, TIER_RANGE, type Lang } from "@/i18n";
 import Wheel, { type WheelHandle } from "@/components/Wheel";
+import { load, save } from "@/lib/storage";
+import { isOpen } from "@/lib/hours";
 
-type Zone = Restaurant["zone"];
-const ZONES: Zone[] = ["East", "West"];
-const ZONE_TH: Record<Zone, string> = { East: "อาคาร East", West: "อาคาร West" };
-
-function load<V>(key: string, fallback: V): V {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as V);
-  } catch {
-    return fallback;
-  }
-}
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* private mode or storage full: preferences just won't persist */
-  }
-}
+const ZONES: Zone[] = ["East", "West", "Outside", "Cloud 11"];
+const ZONE_TH: Record<Zone, string> = { East: "อาคาร East", West: "อาคาร West", Outside: "นอกอาคาร", "Cloud 11": "Cloud 11" };
 
 const toggle = <V,>(set: Set<V>, v: V) => {
   const next = new Set(set);
@@ -51,7 +40,9 @@ export default function Picker() {
   const [kinds, setKinds] = useState<Set<Kind>>(new Set());
   const [cats, setCats] = useState<Set<Category>>(new Set());
   const [tiers, setTiers] = useState<Set<Tier>>(new Set());
-  const [zones, setZones] = useState<Set<Zone>>(new Set());
+  const [zones, setZones] = useState<Set<Zone>>(new Set(["East", "West"])); // TDPK itself by default
+  const [openOnly, setOpenOnly] = useState(false);
+  const [now, setNow] = useState<Date | null>(null); // null until mounted: the page is prerendered, so no clock at build time
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<Restaurant | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -66,7 +57,10 @@ export default function Picker() {
     setMuted(load<boolean>("tdp-muted", false) === true);
     setOff(new Set(load<number[]>("tdp-off", [])));
     setLoaded(true);
+    setNow(new Date());
     /* eslint-enable react-hooks/set-state-in-effect */
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
   }, []);
   useEffect(() => {
     if (!loaded) return;
@@ -77,13 +71,14 @@ export default function Picker() {
   }, [lang, muted, off, loaded]);
 
   const fits = useCallback(
-    (r: Restaurant, skip?: "kind" | "cat" | "tier" | "zone") =>
+    (r: Restaurant, skip?: "open" | "kind" | "cat" | "tier" | "zone") =>
       !off.has(r.id) &&
+      (skip === "open" || !openOnly || !now || isOpen(r, now) !== false) && // unknown hours stay in
       (skip === "kind" || !kinds.size || kinds.has(kindOf(r))) &&
       (skip === "cat" || !cats.size || cats.has(r.category)) &&
       (skip === "tier" || !tiers.size || tiers.has(r.tier)) &&
-      (skip === "zone" || !zones.size || zones.has(r.zone)),
-    [off, kinds, cats, tiers, zones],
+      (skip === "zone" || !zones.size || zonesOf(r).some((z) => zones.has(z))),
+    [off, openOnly, now, kinds, cats, tiers, zones],
   );
   const shown = useMemo(() => restaurants.filter((r) => fits(r)), [fits]);
   const nameOf = useCallback((r: Restaurant) => (lang ? r.name : r.nameTh || r.name), [lang]);
@@ -104,7 +99,7 @@ export default function Picker() {
     sel: Set<V>,
     setSel: (s: Set<V>) => void,
     key: "kind" | "cat" | "tier" | "zone",
-    field: (r: Restaurant) => V,
+    field: (r: Restaurant) => V | V[], // several values when a shop has branches in several zones
     label: (v: V) => React.ReactNode,
   ) => (
     <div className="group">
@@ -114,7 +109,7 @@ export default function Picker() {
           {tr("any")} <span>{restaurants.filter((r) => fits(r, key)).length}</span>
         </button>
         {values.map((v) => {
-          const n = restaurants.filter((r) => field(r) === v && fits(r, key)).length;
+          const n = restaurants.filter((r) => ([] as V[]).concat(field(r)).includes(v) && fits(r, key)).length;
           return (
             <button
               key={v}
@@ -140,6 +135,7 @@ export default function Picker() {
           <small>{tr("sub")}</small>
         </h1>
         <div className="tools">
+          <Link className="navlink" href="/split">{tr("goSplit")}</Link>
           <button type="button" className="mute" aria-pressed={muted} onClick={() => setMuted(!muted)}>
             {muted ? tr("soundOff") : tr("soundOn")}
           </button>
@@ -176,6 +172,17 @@ export default function Picker() {
         </section>
 
         <aside className="side">
+          <div className="group">
+            <h2>{tr("hours")}</h2>
+            <div className="pills">
+              {[false, true].map((o) => (
+                <button key={String(o)} type="button" className="pill" aria-pressed={openOnly === o} disabled={spinning} onClick={() => setOpenOnly(o)}>
+                  {tr(o ? "openNow" : "any")}{" "}
+                  <span>{restaurants.filter((r) => fits(r, "open") && (!o || !now || isOpen(r, now) !== false)).length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           {group(tr("kind"), KINDS, kinds, setKinds, "kind", kindOf, (k) => KIND_NAME[k][lang])}
           {group(tr("budget"), TIERS.filter((t) => restaurants.some((r) => r.tier === t)), tiers, setTiers, "tier", (r) => r.tier, (t) => (
             <>
@@ -183,7 +190,7 @@ export default function Picker() {
             </>
           ))}
           {group(tr("cat"), CATEGORIES.filter((c) => restaurants.some((r) => r.category === c)), cats, setCats, "cat", (r) => r.category, (c) => (lang ? c : CAT_TH[c]))}
-          {group(tr("zone"), ZONES, zones, setZones, "zone", (r) => r.zone, (z) => (lang ? `${z} building` : ZONE_TH[z]))}
+          {group(tr("zone"), ZONES, zones, setZones, "zone", zonesOf, (z) => (lang ? (z === "East" || z === "West" ? `${z} building` : z) : ZONE_TH[z]))}
           <details>
             <summary>{tr("all")}</summary>
             <ul className="list">
@@ -192,7 +199,7 @@ export default function Picker() {
                   <label>
                     <input type="checkbox" checked={!off.has(r.id)} disabled={spinning} onChange={(e) => setOn(r.id, e.target.checked)} />
                     {nameOf(r)}
-                    <em>{r.zone} {r.floor}</em>
+                    <em>{placesOf(r).join(" · ")}</em>
                   </label>
                 </li>
               ))}
@@ -200,7 +207,8 @@ export default function Picker() {
           </details>
           <p className="note">
             {tr("source")} {DATA_UPDATED} {tr("from")}{" "}
-            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">True Digital Park shop directory</a>. {tr("caveat")}
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">True Digital Park shop directory</a> +{" "}
+            <a href="https://www.wongnai.com/" target="_blank" rel="noopener noreferrer">Wongnai</a>. {tr("caveat")}
           </p>
         </aside>
       </div>
@@ -217,11 +225,19 @@ export default function Picker() {
             </p>
             <dl className="meta">
               <dt>{tr("where")}</dt>
-              <dd>{result.zone}, {result.floor}</dd>
+              <dd>{placesOf(result).join(" · ")}</dd>
+              <dt>{tr("cat")}</dt>
+              <dd>{lang ? result.category : CAT_TH[result.category]}</dd>
+              <dt>{tr("type")}</dt>
+              <dd>{KIND_NAME[kindOf(result)][lang]}</dd>
               <dt>{tr("price")}</dt>
               <dd>{TIER_NAME[result.tier][lang]}, {TIER_RANGE[result.tier][lang]}</dd>
               <dt>{tr("hours")}</dt>
-              <dd>{result.hours || "–"}</dd>
+              <dd>
+                {result.hours || "–"}
+                {result.days &&
+                  ` (${result.days.map((d) => new Date(2026, 0, 4 + d).toLocaleDateString(lang ? "en-GB" : "th-TH", { weekday: "short" })).join(" ")})`}
+              </dd>
             </dl>
             <label className="eat">
               <input type="checkbox" checked={off.has(result.id)} onChange={(e) => setOn(result.id, !e.target.checked)} />

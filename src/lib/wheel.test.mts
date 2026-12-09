@@ -11,6 +11,10 @@ test("wheel lands on the picked wedge", () => {
       assert.ok(end > start);
       assert.equal(indexAt(end, n), win);
       assert.equal(indexAt(end % (2 * Math.PI), n), win);
+      const back = landingAngle(start, win, n, 1, Math.random(), -1); // drag flicked backward
+      assert.ok(back <= start - 2 * Math.PI);
+      assert.equal(indexAt(back, n), win);
+      assert.equal(indexAt(back % (2 * Math.PI), n), win);
     }
   }
 });
