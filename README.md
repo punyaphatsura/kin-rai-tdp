@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# กินไรดี? @ TDP (Kin Rai Dee at True Digital Park)
 
-## Getting Started
+A prize wheel that picks where to eat at [True Digital Park](https://www.truedigitalpark.com/), Bangkok.
 
-First, run the development server:
+- 100 dining shops from the official True Digital Park shop directory (East and West buildings)
+- Filter by budget per person, cuisine and building, with live counts
+- Budget tiers: ประหยัด / Budget (under 100฿), สบายกระเป๋า / Easy (100–200฿), กลาง ๆ / Mid (200–400฿), จัดเต็ม / Treat (400฿+)
+- Prize-wheel sound: a flapper clack on every wedge, a whoosh that fades as the wheel slows, and a bell when it stops (mute button in the header)
+- Result ticket with building, floor, budget and opening hours
+- "Ate here already" takes a shop off the wheel; remembered in the browser
+- Thai / English
+
+Budget tiers are estimates: the directory lists no prices.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev        # http://localhost:3000
+pnpm test       # wheel landing maths
+pnpm build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy to Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Push this repo to GitHub, then import it at <https://vercel.com/new>. Vercel detects Next.js and pnpm and needs no settings. Or, with the Vercel CLI: `vercel --prod`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Updating the shop list
 
-## Learn More
+Shops live in `src/data/restaurants.ts`. The source is the directory's JSON API:
+`https://www.truedigitalpark.com/api/shop/getShop?lang=en&category=1&keyword=&zone=0&floor=0&start=0&limit=500` (`lang=th` for Thai names).
+Keep each shop's `id` equal to its directory id: saved "ate here already" lists key on it.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Inspired by [kin-rai-obk](https://github.com/ThanatWongsamut/kin-rai-obk) (One Bangkok); code written separately.

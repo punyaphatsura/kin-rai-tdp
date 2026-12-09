@@ -1,0 +1,233 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CATEGORIES,
+  DATA_UPDATED,
+  SOURCE_URL,
+  TIERS,
+  restaurants,
+  type Category,
+  type Restaurant,
+  type Tier,
+} from "@/data/restaurants";
+import { CAT_TH, T, TIER_NAME, TIER_RANGE, type Lang } from "@/i18n";
+import Wheel, { type WheelHandle } from "@/components/Wheel";
+
+type Zone = Restaurant["zone"];
+const ZONES: Zone[] = ["East", "West"];
+const ZONE_TH: Record<Zone, string> = { East: "อาคาร East", West: "อาคาร West" };
+
+function load<V>(key: string, fallback: V): V {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : (JSON.parse(raw) as V);
+  } catch {
+    return fallback;
+  }
+}
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode or storage full: preferences just won't persist */
+  }
+}
+
+const toggle = <V,>(set: Set<V>, v: V) => {
+  const next = new Set(set);
+  if (next.has(v)) next.delete(v);
+  else next.add(v);
+  return next;
+};
+
+export default function Picker() {
+  const [lang, setLang] = useState<Lang>(0);
+  const [muted, setMuted] = useState(false);
+  const [off, setOff] = useState<Set<number>>(new Set());
+  const [cats, setCats] = useState<Set<Category>>(new Set());
+  const [tiers, setTiers] = useState<Set<Tier>>(new Set());
+  const [zones, setZones] = useState<Set<Zone>>(new Set());
+  const [spinning, setSpinning] = useState(false);
+  const [result, setResult] = useState<Restaurant | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const wheel = useRef<WheelHandle>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const tr = (k: keyof typeof T) => T[k][lang];
+
+  // Saved preferences live in localStorage, which only exists in the browser.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from localStorage */
+    setLang(load<Lang>("tdp-lang", 0) === 1 ? 1 : 0);
+    setMuted(load<boolean>("tdp-muted", false) === true);
+    setOff(new Set(load<number[]>("tdp-off", [])));
+    setLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    document.documentElement.lang = lang ? "en" : "th";
+    save("tdp-lang", lang);
+    save("tdp-muted", muted);
+    save("tdp-off", [...off]);
+  }, [lang, muted, off, loaded]);
+
+  const fits = useCallback(
+    (r: Restaurant, skip?: "cat" | "tier" | "zone") =>
+      !off.has(r.id) &&
+      (skip === "cat" || !cats.size || cats.has(r.category)) &&
+      (skip === "tier" || !tiers.size || tiers.has(r.tier)) &&
+      (skip === "zone" || !zones.size || zones.has(r.zone)),
+    [off, cats, tiers, zones],
+  );
+  const shown = useMemo(() => restaurants.filter((r) => fits(r)), [fits]);
+  const nameOf = useCallback((r: Restaurant) => (lang ? r.name : r.nameTh || r.name), [lang]);
+
+  const onResult = useCallback((r: Restaurant) => {
+    setResult(r);
+    dialog.current?.showModal();
+  }, []);
+  const spinAgain = () => {
+    dialog.current?.close();
+    wheel.current?.spin();
+  };
+  const setOn = (id: number, on: boolean) => setOff((o) => (on === o.has(id) ? toggle(o, id) : o));
+
+  const group = <V extends string | number>(
+    heading: string,
+    values: V[],
+    sel: Set<V>,
+    setSel: (s: Set<V>) => void,
+    key: "cat" | "tier" | "zone",
+    field: (r: Restaurant) => V,
+    label: (v: V) => React.ReactNode,
+  ) => (
+    <div className="group">
+      <h2>{heading}</h2>
+      <div className="pills">
+        <button type="button" className="pill" aria-pressed={!sel.size} disabled={spinning} onClick={() => setSel(new Set())}>
+          {tr("any")} <span>{restaurants.filter((r) => fits(r, key)).length}</span>
+        </button>
+        {values.map((v) => {
+          const n = restaurants.filter((r) => field(r) === v && fits(r, key)).length;
+          return (
+            <button
+              key={v}
+              type="button"
+              className="pill"
+              aria-pressed={sel.has(v)}
+              disabled={spinning || (!n && !sel.has(v))}
+              onClick={() => setSel(toggle(sel, v))}
+            >
+              {label(v)} <span>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="wrap">
+      <header>
+        <h1>
+          {tr("title")}
+          <small>{tr("sub")}</small>
+        </h1>
+        <div className="tools">
+          <button type="button" className="mute" aria-pressed={muted} onClick={() => setMuted(!muted)}>
+            {muted ? tr("soundOff") : tr("soundOn")}
+          </button>
+          <div className="lang" role="group" aria-label="Language">
+            <button type="button" aria-pressed={lang === 0} onClick={() => setLang(0)}>ไทย</button>
+            <button type="button" aria-pressed={lang === 1} onClick={() => setLang(1)}>EN</button>
+          </div>
+        </div>
+      </header>
+
+      <div className="main">
+        <section>
+          <Wheel
+            ref={wheel}
+            items={shown}
+            label={nameOf}
+            spinLabel={tr("spin")}
+            emptyLabel={tr("none")}
+            muted={muted}
+            busy={spinning}
+            onSpinningChange={setSpinning}
+            onResult={onResult}
+          />
+          <p className="count" aria-live="polite">
+            {shown.length} {tr("onWheel")}
+            {off.size > 0 && (
+              <>
+                {", "}
+                {off.size} {tr("takenOff")}
+                <button type="button" disabled={spinning} onClick={() => setOff(new Set())}>{tr("putBack")}</button>
+              </>
+            )}
+          </p>
+        </section>
+
+        <aside className="side">
+          {group(tr("budget"), TIERS.filter((t) => restaurants.some((r) => r.tier === t)), tiers, setTiers, "tier", (r) => r.tier, (t) => (
+            <>
+              <b>{TIER_NAME[t][lang]}</b> <i>{TIER_RANGE[t][lang]}</i>
+            </>
+          ))}
+          {group(tr("cat"), CATEGORIES.filter((c) => restaurants.some((r) => r.category === c)), cats, setCats, "cat", (r) => r.category, (c) => (lang ? c : CAT_TH[c]))}
+          {group(tr("zone"), ZONES, zones, setZones, "zone", (r) => r.zone, (z) => (lang ? `${z} building` : ZONE_TH[z]))}
+          <details>
+            <summary>{tr("all")}</summary>
+            <ul className="list">
+              {restaurants.map((r) => (
+                <li key={r.id}>
+                  <label>
+                    <input type="checkbox" checked={!off.has(r.id)} disabled={spinning} onChange={(e) => setOn(r.id, e.target.checked)} />
+                    {nameOf(r)}
+                    <em>{r.zone} {r.floor}</em>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <p className="note">
+            {tr("source")} {DATA_UPDATED} {tr("from")}{" "}
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">True Digital Park shop directory</a>. {tr("caveat")}
+          </p>
+        </aside>
+      </div>
+
+      <dialog ref={dialog} aria-labelledby="rName" onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+        {result && (
+          <div className="ticket">
+            <p className="lead">{tr("lead")}</p>
+            <h3 id="rName">{nameOf(result)}</h3>
+            <p className="alt">
+              {[lang ? result.nameTh : result.nameTh && result.nameTh !== result.name ? result.name : "", result.cuisine]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+            <dl className="meta">
+              <dt>{tr("where")}</dt>
+              <dd>{result.zone}, {result.floor}</dd>
+              <dt>{tr("price")}</dt>
+              <dd>{TIER_NAME[result.tier][lang]}, {TIER_RANGE[result.tier][lang]}</dd>
+              <dt>{tr("hours")}</dt>
+              <dd>{result.hours || "–"}</dd>
+            </dl>
+            <label className="eat">
+              <input type="checkbox" checked={off.has(result.id)} onChange={(e) => setOn(result.id, !e.target.checked)} />
+              <span>{tr("eaten")}</span>
+            </label>
+            <div className="acts">
+              <button className="btn go" type="button" onClick={spinAgain} disabled={!shown.length}>{tr("again")}</button>
+              <button className="btn ghost" type="button" onClick={() => dialog.current?.close()}>{tr("close")}</button>
+            </div>
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+}
