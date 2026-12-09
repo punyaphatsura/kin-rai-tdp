@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { promptPayPayload } from "@/lib/promptpay";
 
-/** PromptPay QR for a fixed amount, drawn as SVG in the browser, with a PromptPay mark in the middle. */
+/** PromptPay QR for a fixed amount, drawn as SVG in the browser, with the Thai QR Payment mark (Bank of Thailand) in the middle. */
 export default function PayQr({ id, satang, label }: { id: string; satang: number; label: string }) {
   const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
@@ -35,10 +35,7 @@ export default function PayQr({ id, satang, label }: { id: string; satang: numbe
       {/* svg comes from the qrcode library, built from our own payload: no user markup reaches it */}
       <div className="qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
       {svg && (
-        <span className="qr-mark" aria-hidden="true">
-          <b>Prompt</b>
-          <b>Pay</b>
-        </span>
+        <span className="qr-mark" aria-hidden="true" />
       )}
     </div>
   );
